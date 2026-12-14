@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Orders, returns & FAQs | CARTZEN{% endblock %}
+{% block content %}
+<div class="page-wrap help-center">
+  <header class="page-title help-hero"><span class="eyebrow">HERE WHEN YOU NEED US</span><h1>Order help, made <em>simple.</em></h1><p>Find answers about cancelling an order, refunds, replacements and more.</p><a class="btn-primary" href="{% url 'orders' %}">View your orders <i class="bi bi-arrow-right"></i></a></header>
+  <nav class="help-nav" aria-label="Help topics"><a href="#cancellations">Cancellations</a><a href="#refunds">Refunds</a><a href="#replacements">Replacements</a><a href="#faqs">FAQs</a></nav>
+  <div class="help-grid">
+    <section class="help-card" id="cancellations"><span class="help-icon"><i class="bi bi-x-circle"></i></span><span class="eyebrow">CHANGE OF PLANS?</span><h2>Cancel an order</h2><p>You can cancel an order from <a href="{% url 'orders' %}">Your orders</a> while its status is Pending, Confirmed or Processing. Once it has shipped, online cancellation is closed.</p><p>Open the order and choose <b>Cancel order</b>. Cancelled items return to available stock.</p></section>
+    <section class="help-card" id="refunds"><span class="help-icon"><i class="bi bi-arrow-counterclockwise"></i></span><span class="eyebrow">PAYMENT QUESTIONS</span><h2>Refunds</h2><p>This CARTZEN storefront is a demo. UPI and card payments are simulated, and no real money is collected or refunded.</p><p>If a paid demo order is cancelled, its payment status changes to <b>Refunded (demo)</b>. Cash-on-delivery orders have no payment to refund.</p></section>
+    <section class="help-card" id="replacements"><span class="help-icon"><i class="bi bi-box-seam"></i></span><span class="eyebrow">ITEM NOT RIGHT?</span><h2>Replacements</h2><p>Replacement requests are not processed automatically in this demo. For a real store, share your order number and a short description of the issue with customer support.</p><p>For this demo, use the order details and tracking information on <a href="{% url 'orders' %}">Your orders</a>.</p></section>
+  </div>
+  <section class="faq-section" id="faqs"><div class="section-heading"><div><span class="eyebrow">GOOD TO KNOW</span><h2>Frequently asked <em>questions.</em></h2></div></div>
+    <div class="faq-list">
+      <details><summary>How do I cancel my order?<i class="bi bi-plus-lg"></i></summary><p>Sign in, open Your orders, and select Cancel order while the order is Pending, Confirmed or Processing. Shipped orders can no longer be cancelled online.</p></details>
+      <details><summary>When will I get my refund?<i class="bi bi-plus-lg"></i></summary><p>This is a demo storefront and does not move real funds. A cancelled UPI or card demo payment is marked Refunded (demo) in the order status.</p></details>
+      <details><summary>Can I request a replacement?<i class="bi bi-plus-lg"></i></summary><p>Replacement handling is not connected in this demo. A production store should provide a support channel and review the order before approving a replacement.</p></details>
+      <details><summary>Where can I find my tracking details?<i class="bi bi-plus-lg"></i></summary><p>Open Your orders to see the tracking number, delivery partner and latest order updates.</p></details>
+      <details><summary>Why can’t I cancel an order that has shipped?<i class="bi bi-plus-lg"></i></summary><p>After dispatch, the parcel is with the delivery partner and online cancellation is unavailable. Check the store’s return policy for next steps.</p></details>
+      <details><summary>Do I need an account to see order updates?<i class="bi bi-plus-lg"></i></summary><p>Yes. Sign in with the account used at checkout, then open Your orders.</p></details>
+    </div>
+  </section>
+</div>
+{% endblock %}

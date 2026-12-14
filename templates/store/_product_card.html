@@ -1,0 +1,22 @@
+<article class="product-card reveal">
+  <a class="product-image" href="{% url 'product_detail' product.pk %}">
+    {% if product.image %}<img loading="lazy" src="{{ product.image.url }}" alt="{{ product.name }}">
+    {% elif product.image_url %}<img loading="lazy" src="{{ product.image_url }}" alt="{{ product.name }}">
+    {% else %}<img loading="lazy" src="/static/store/images/product-placeholder.svg" alt="Image unavailable">{% endif %}
+    {% if product.discount_percent %}<span class="discount-pill">{{ product.discount_percent }}% off</span>{% endif %}
+  </a>
+  <form class="heart-form" method="post" action="{% url 'wishlist_toggle' product.pk %}">
+    {% csrf_token %}
+    {% if product.pk in wishlist_product_ids %}<button class="is-wishlisted" title="Remove from wishlist" aria-label="Remove {{ product.name }} from wishlist" aria-pressed="true"><svg class="wishlist-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" /></svg></button>
+    {% else %}<button title="Add to wishlist" aria-label="Add {{ product.name }} to wishlist" aria-pressed="false"><svg class="wishlist-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" /></svg></button>{% endif %}
+  </form>
+  <div class="product-info">
+    <small>{{ product.brand }} · {{ product.category.name }}</small>
+    <a class="product-name" href="{% url 'product_detail' product.pk %}">{{ product.name }}</a>
+    <span class="rating"><i class="bi bi-star-fill"></i> {{ product.avg_rating|default:product.rating }} <small>({{ product.review_count|default:0 }} reviews)</small></span>
+    <div class="price-line"><b>₹{{ product.selling_price|floatformat:0 }}</b>{% if product.discount_percent %}<del>₹{{ product.price|floatformat:0 }}</del>{% endif %}</div>
+    <form method="post" action="{% url 'cart_add' product.pk %}" class="cart-add-form">
+      {% csrf_token %}<button class="add-button" aria-label="Add {{ product.name }} to cart" {% if not product.stock %}disabled{% endif %}><i class="bi bi-bag-plus"></i> {% if product.stock %}Add to Cart{% else %}Sold out{% endif %}</button>
+    </form>
+  </div>
+</article>

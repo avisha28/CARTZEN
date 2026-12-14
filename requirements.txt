@@ -1,0 +1,4 @@
+Django>=5.2,<7.0
+python-dotenv>=1.0
+Pillow>=10.0
+gunicorn>=22.0; platform_system != "Windows"

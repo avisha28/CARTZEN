@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<div class="page-wrap"><div class="page-title"><span class="eyebrow">STORE ADMIN</span><h1>Edit <em>{{ product.name }}.</em></h1></div><form method="post" enctype="multipart/form-data" class="admin-form">{% csrf_token %}{{ form.as_p }}<button class="btn-primary">Save product</button></form></div>{% endblock %}

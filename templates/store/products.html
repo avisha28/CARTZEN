@@ -1,0 +1,23 @@
+﻿{% extends 'base.html' %}
+{% block title %}{% if sale_only %}Sale finds{% else %}Shop all products{% endif %} · CARTZEN{% endblock %}
+{% block content %}
+<div class="page-wrap products-page">
+  <div class="page-title"><span class="eyebrow">{% if sale_only %}THE CARTZEN SALE{% else %}THE SHOP{% endif %}</span><h1>{% if sale_only %}Good finds, <em>better prices.</em>{% else %}Find something <em>lovely.</em>{% endif %}</h1><p>{% if sale_only %}{{ count }} in-stock products with current configured discounts.{% else %}{{ count }} thoughtfully picked finds, just for you.{% endif %}</p></div>
+  <form class="filter-bar premium-filter" method="get" aria-label="Filter products">
+    {% if sale_only %}<input type="hidden" name="sale" value="1">{% endif %}
+    <div class="filter-panel-heading"><div><span class="filter-panel-icon"><i class="bi bi-sliders" aria-hidden="true"></i></span><div><h2>Refine your search</h2><p>Find exactly what you're looking for.</p></div></div><span class="filter-count">{{ count }} <span>products</span></span></div>
+    <div class="filter-main-search"><i class="bi bi-search" aria-hidden="true"></i><input name="q" value="{{ request.GET.q }}" placeholder="Search products, brands, or categories" aria-label="Search products, brands, or categories"></div>
+    <div class="filter-control-grid">
+      <label class="filter-field"><span>Category</span><select class="filter-category" name="category" aria-label="Category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.code }}" {% if selected == c.code %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+      <label class="filter-field"><span>Brand</span><select class="filter-brand" name="brand" aria-label="Brand"><option value="">All brands</option>{% for brand in brands %}<option value="{{ brand }}" {% if request.GET.brand == brand %}selected{% endif %}>{{ brand }}</option>{% endfor %}</select></label>
+      <fieldset class="filter-field filter-price-group"><legend>Price range</legend><div class="filter-price-inputs"><label><span class="visually-hidden">Minimum price</span><input class="filter-price" name="min" type="number" min="0" step="0.01" value="{{ request.GET.min }}" placeholder="Min ₹" aria-label="Minimum price"></label><span aria-hidden="true">to</span><label><span class="visually-hidden">Maximum price</span><input class="filter-price" name="max" type="number" min="0" step="0.01" value="{{ request.GET.max }}" placeholder="Max ₹" aria-label="Maximum price"></label></div></fieldset>
+      <label class="filter-field filter-sort-field"><span>Sort by</span><select class="filter-sort" name="sort" aria-label="Sort products"><option value="newest" {% if request.GET.sort == 'newest' or not request.GET.sort %}selected{% endif %}>Newest first</option><option value="popular" {% if request.GET.sort == 'popular' %}selected{% endif %}>Popular</option><option value="price_low" {% if request.GET.sort == 'price_low' %}selected{% endif %}>Price: low to high</option><option value="price_high" {% if request.GET.sort == 'price_high' %}selected{% endif %}>Price: high to low</option><option value="rating" {% if request.GET.sort == 'rating' %}selected{% endif %}>Top rated</option></select></label>
+    </div>
+    <div class="filter-panel-footer"><label class="filter-stock-toggle"><input type="checkbox" name="available" value="1" {% if request.GET.available %}checked{% endif %}><span class="filter-toggle-track" aria-hidden="true"><span></span></span><span class="filter-stock-copy"><strong>In stock only</strong><small>Show available products</small></span></label><div class="filter-actions"><a class="filter-reset" href="{% url 'products' %}">Reset</a><button class="btn-primary" type="submit">Apply filters <i class="bi bi-arrow-right" aria-hidden="true"></i></button></div></div>
+    {% if filter_error %}<p class="filter-error" role="alert">{{ filter_error }}</p>{% endif %}
+  </form>
+  <p class="result-note">Showing {{ page.start_index }}–{{ page.end_index }} of {{ count }} finds</p>
+  <div class="product-grid">{% for product in page %}{% include 'store/_product_card.html' %}{% empty %}<div class="empty-state"><i class="bi bi-search"></i><h3>No finds just yet</h3><p>Try another search or clear your filters.</p></div>{% endfor %}</div>
+  <nav class="pagination-row">{% if page.has_previous %}<a href="?{{ request.GET.urlencode }}&page={{ page.previous_page_number }}">← Previous</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?{{ request.GET.urlencode }}&page={{ page.next_page_number }}">Next →</a>{% endif %}</nav>
+</div>
+{% endblock %}

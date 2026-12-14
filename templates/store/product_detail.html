@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-wrap detail-layout">
+  <div class="detail-image">
+    {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" onerror="this.onerror=null;this.src='/static/store/images/product-placeholder.svg'">
+    {% elif product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}" onerror="this.onerror=null;this.src='/static/store/images/product-placeholder.svg'">
+    {% else %}<img src="/static/store/images/product-placeholder.svg" alt="Product image unavailable">{% endif %}
+  </div>
+  <div class="detail-copy">
+    <span class="eyebrow">{{ product.category.name }} · {{ product.brand }}</span><h1>{{ product.name }}</h1>
+    <div class="rating"><i class="bi bi-star-fill"></i> {{ avg_rating }} <small>{{ review_count }} reviews</small></div>
+    <div class="detail-price"><b>₹{{ product.selling_price|floatformat:0 }}</b><del>₹{{ product.price|floatformat:0 }}</del><span class="discount-pill">{{ product.discount_percent }}% off</span></div>
+    <p>{{ product.description }}</p><p class="stock-note">{% if product.stock %}<i class="bi bi-check-circle-fill"></i> In stock · {{ product.stock }} available{% else %}Currently unavailable{% endif %}</p>
+    <form method="post" action="{% url 'cart_add' product.pk %}" class="detail-actions cart-add-form">{% csrf_token %}<input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}"><button class="btn-primary" {% if not product.stock %}disabled{% endif %}><i class="bi bi-bag-plus"></i> Add to Cart</button></form>
+    <div class="delivery-note"><i class="bi bi-truck"></i><span><b>Good things, delivered.</b><br>Free delivery on orders over ₹999. Easy 7-day returns.</span></div>
+  </div>
+</div>
+<section class="reviews-section" id="reviews">
+ <div class="section-heading"><div><span class="eyebrow">REAL CARTZEN STORIES</span><h2>What people <em>think.</em></h2><p class="review-summary">★ {{ avg_rating }} · {{ review_count }} reviews</p></div></div>
+ {% if own_review %}<div class="review-own-note">You’ve reviewed this item. <a href="{% url 'review_edit' own_review.pk %}">Edit your review</a></div>
+ {% elif user.is_authenticated and can_review %}<form class="review-form" method="post" action="{% url 'review_create' product.pk %}">{% csrf_token %}<h3>Share your experience</h3>{% for field in review_form %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}<button class="btn-primary">Post verified review</button></form>
+ {% elif user.is_authenticated %}<p class="muted">A verified review is available after this product has been delivered to you.</p>
+ {% else %}<p class="muted"><a href="{% url 'login' %}?next={{ request.path }}">Sign in</a> to share a verified purchase review.</p>{% endif %}
+ <div class="review-list">{% for review in review_page %}<article class="review-card"><header><div><b>{{ review.customer.get_full_name|default:review.customer.username }}</b><span class="rating">{% for n in '12345' %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</span></div><small>{{ review.created_at|date:'d M Y' }}</small></header><h3>{{ review.title }}</h3><p>{{ review.body }}</p>{% if review.verified %}<span class="verified-label"><i class="bi bi-patch-check-fill"></i> Verified purchase</span>{% endif %}{% if user == review.customer %}<div class="review-controls"><a href="{% url 'review_edit' review.pk %}">Edit</a><form method="post" action="{% url 'review_delete' review.pk %}">{% csrf_token %}<button>Delete</button></form></div>{% endif %}</article>{% empty %}<p class="muted">No reviews yet. Be the first to share your thoughts after delivery.</p>{% endfor %}</div>
+ {% if review_page.has_other_pages %}<div class="pagination-row">{% if review_page.has_previous %}<a href="?reviews_page={{ review_page.previous_page_number }}#reviews">← Newer reviews</a>{% endif %}<span>{{ review_page.number }} / {{ review_page.paginator.num_pages }}</span>{% if review_page.has_next %}<a href="?reviews_page={{ review_page.next_page_number }}#reviews">Older reviews →</a>{% endif %}</div>{% endif %}
+</section>
+<section class="section-pad"><div class="section-heading"><div><span class="eyebrow">MORE TO LOVE</span><h2>You may also <em>like.</em></h2></div></div><div class="product-grid">{% for product in related %}{% include 'store/_product_card.html' %}{% endfor %}</div></section>
+{% endblock %}

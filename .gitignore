@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+*.py[cod]
+__pycache__/
+db.sqlite3
+media/
+staticfiles/
+.venv/
+venv/
+.idea/
+.vscode/
+node_modules/
+.npm-cache/
+frontend/.vite/
+frontend/dist/
+dist/
