@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # CARTZEN
 
 A responsive React storefront backed by Django and SQLite. React owns all customer and custom staff pages; Django continues to provide authentication, catalog, cart, checkout, orders, and staff APIs. Django admin remains available at `/admin/`.
@@ -28,3 +29,6 @@ For frontend development, keep Django running in one terminal and run `npm run d
 - Staff dashboard and Django admin
 
 Run checks and tests using `python manage.py check` and `python manage.py test`. See [deployment.md](deployment.md) for configuration, workflows, and limitations.
+=======
+# CARTZEN
+>>>>>>> 77985980cd90c08408cb2df28794699f9f35cdab
