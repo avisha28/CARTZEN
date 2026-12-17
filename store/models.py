@@ -41,6 +41,16 @@ class CustomerDetails(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
+class GoogleIdentity(models.Model):
+    """A verified Google subject linked to one local Django account."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='google_identity')
+    google_sub = models.CharField(max_length=255, unique=True)
+    email = models.EmailField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self): return f'Google identity for user {self.user_id}'
+
+
 class CustomerAddress(models.Model):
     customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='addresses')
     full_name = models.CharField(max_length=120)

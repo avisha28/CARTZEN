@@ -3,7 +3,7 @@ const backendBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/
 export const seedDataEnabled = import.meta.env.VITE_ENABLE_SEED_DATA === 'true';
 
 export const API = Object.freeze({
-  session: '/session/', login: '/auth/login/', register: '/auth/register/', logout: '/auth/logout/',
+  session: '/session/', login: '/auth/login/', register: '/auth/register/', google: '/auth/google/', logout: '/auth/logout/',
   home: '/home/', products: '/products/', product: (id) => `/products/${id}/`,
   cart: '/cart/', cartAdd: (id) => `/cart/add/${id}/`, cartItem: (id) => `/cart/item/${id}/`,
   wishlist: '/wishlist/', wishlistToggle: (id) => `/wishlist/toggle/${id}/`,

@@ -7,6 +7,25 @@ const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { maxi
 const productUrl = (p) => `/product/${p.id}/`;
 const toFormData = (form) => Object.fromEntries(new FormData(form).entries());
 const fallbackImage = (event) => { event.currentTarget.onerror = null; event.currentTarget.src = '/product-placeholder.svg'; };
+const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+function loadGoogleIdentityScript() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (window.cartzenGoogleIdentityPromise) return window.cartzenGoogleIdentityPromise;
+  window.cartzenGoogleIdentityPromise = new Promise((resolve, reject) => {
+    let script = document.querySelector('script[data-cartzen-google-identity]');
+    if (!script) {
+      script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.dataset.cartzenGoogleIdentity = 'true';
+      document.head.appendChild(script);
+    }
+    script.addEventListener('load', resolve, { once: true });
+    script.addEventListener('error', () => reject(new Error('Google sign-in could not load. Check your connection and try again.')), { once: true });
+  });
+  return window.cartzenGoogleIdentityPromise;
+}
 
 function PageTitle({ eyebrow, title, children }) {
   return <div className="page-title"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1>{children && <p>{children}</p>}</div>;
@@ -248,13 +267,36 @@ function AuthPage({ register = false }) {
   const { api, updateSession, notify } = useStore();
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const googleButton = useRef(null);
+  const finishGoogleSignIn = async (response) => {
+    if (!response?.credential) { setError('Google did not return a sign-in token. Please try again.'); return; }
+    setError(''); setGoogleLoading(true);
+    try {
+      const data = await api(API.google, { method: 'POST', body: { credential: response.credential } });
+      updateSession({ user: data.user, csrfToken: data.csrfToken, cartCount: data.cartCount, wishlistIds: data.wishlistIds });
+      notify(register ? 'Your Google account is ready.' : 'Welcome back.');
+      navigate('/');
+    } catch (err) { setError(err.message); }
+    finally { setGoogleLoading(false); }
+  };
+  useEffect(() => {
+    if (!googleClientId || seedDataEnabled || !googleButton.current) return undefined;
+    let active = true;
+    loadGoogleIdentityScript().then(() => {
+      if (!active || !googleButton.current || !window.google?.accounts?.id) return;
+      window.google.accounts.id.initialize({ client_id: googleClientId, callback: finishGoogleSignIn });
+      window.google.accounts.id.renderButton(googleButton.current, { type: 'standard', theme: 'outline', size: 'large', text: register ? 'signup_with' : 'signin_with', shape: 'rectangular', logo_alignment: 'left', width: Math.min(400, googleButton.current.clientWidth || 400) });
+    }).catch((err) => { if (active) setError(err.message); });
+    return () => { active = false; if (googleButton.current) googleButton.current.innerHTML = ''; };
+  }, [api, navigate, notify, register, updateSession]);
   const submit = async (e) => { e.preventDefault(); setError(''); try { const data = await api(register ? API.register : API.login, { method: 'POST', body: toFormData(e.currentTarget) }); updateSession({ user: data.user, csrfToken: data.csrfToken, cartCount:data.cartCount, wishlistIds:data.wishlistIds, categories:data.categories }); notify(register ? 'Welcome! Your account is ready.' : 'Welcome back.'); navigate('/'); } catch (err) { setError(err.message); } };
   return <div className="auth-wrap"><section className="auth-card"><span className="eyebrow">{register ? 'JOIN CARTZEN' : 'WELCOME BACK'}</span><h1>{register ? <>Find your <em>everyday.</em></> : <>Come on <em>in.</em></>}</h1><p>{register ? 'Create an account to save finds and follow orders.' : 'Good to see you again.'}</p><ErrorPanel error={error}/><form onSubmit={submit}>
     {register && <><label>First name<input name="first_name" required autoComplete="given-name"/></label><label>Email<input name="email" type="email" required autoComplete="email"/></label><label>Phone (optional)<input name="phone" autoComplete="tel"/></label></>}
     <label>Username<input name="username" required autoComplete="username"/></label><label>Password<input name={register ? 'password1' : 'password'} type="password" required autoComplete={register ? 'new-password' : 'current-password'}/></label>{register && <label>Confirm password<input name="password2" type="password" required autoComplete="new-password"/></label>}
     {!register && seedDataEnabled && <small className="seed-login-hint">Local demo sign-in: <b>demo</b> / <b>cartzen-demo</b> · Staff: <b>staff</b> / <b>cartzen-demo</b></small>}
     <button className="btn-primary">{register ? 'Create account' : 'Sign in'} <i className="bi bi-arrow-right"></i></button>
-  </form><p className="auth-bottom">{register ? <>Already have an account? <Link to="/login/">Sign in</Link></> : <>New around here? <Link to="/register/">Create an account</Link></>}</p></section></div>;
+  </form><div className="auth-divider"><span>or continue with</span></div>{googleClientId && !seedDataEnabled ? <div className={`google-signin-slot${googleLoading ? ' is-loading' : ''}`} ref={googleButton} aria-label={register ? 'Sign up with Google' : 'Sign in with Google'} /> : <><button type="button" className="google-config-button" disabled aria-describedby="google-setup-hint"><span className="google-letter" aria-hidden="true">G</span>{register ? 'Sign up with Google' : 'Continue with Google'}</button><small className="google-setup-hint" id="google-setup-hint">{seedDataEnabled ? 'Switch off demo mode and connect the Django backend to use Google sign-in.' : 'Add the same Google Web Client ID as GOOGLE_CLIENT_ID and VITE_GOOGLE_CLIENT_ID to enable this option.'}</small></>}<p className="auth-bottom">{register ? <>Already have an account? <Link to="/login/">Sign in</Link></> : <>New around here? <Link to="/register/">Create an account</Link></>}</p></section></div>;
 }
 
 function CheckoutPage() {

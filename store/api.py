@@ -4,6 +4,7 @@ import uuid
 from decimal import Decimal
 from functools import wraps
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.forms import AuthenticationForm
@@ -18,7 +19,7 @@ from django.views.decorators.http import require_http_methods
 
 from .forms import AddressForm, ProductForm, RegisterForm, ReviewForm
 from .models import (
-    Category, CartItem, CustomerAddress, CustomerDetails, Delivery,
+    Category, CartItem, CustomerAddress, CustomerDetails, Delivery, GoogleIdentity,
     DeliveryEvent, Order, OrderDetail, Payment, Product, ProductReview,
     ShoppingCart, WishlistItem,
 )
@@ -174,6 +175,64 @@ def auth_register(request):
     user.save(update_fields=['email'])
     CustomerDetails.objects.create(user=user, phone=form.cleaned_data.get('phone', ''))
     login(request, user)
+    return JsonResponse({'user': user_json(user), 'csrfToken': get_token(request)}, status=201)
+
+
+@require_http_methods(['POST'])
+def auth_google(request):
+    """Verify a Google Identity Services ID token and start a Django session."""
+    if not settings.GOOGLE_CLIENT_ID:
+        return error('Google sign-in is not configured on this server.', 503)
+    credential = payload(request).get('credential', '')
+    if not isinstance(credential, str) or not credential or len(credential) > 16384:
+        return error('A valid Google ID token is required.')
+    try:
+        from google.auth.exceptions import GoogleAuthError, TransportError
+        from google.auth.transport.requests import Request as GoogleRequest
+        from google.oauth2.id_token import verify_oauth2_token
+    except ImportError:
+        return error('Google sign-in dependencies are not installed on this server.', 503)
+    try:
+        claims = verify_oauth2_token(credential, GoogleRequest(), audience=settings.GOOGLE_CLIENT_ID)
+    except TransportError:
+        return error('Google verification is temporarily unavailable. Please try again.', 503)
+    except (ValueError, GoogleAuthError):
+        return error('Google could not verify this sign-in. Please try again.', 401)
+
+    google_sub = claims.get('sub')
+    email = (claims.get('email') or '').strip().lower()
+    if not google_sub or not email or claims.get('email_verified') is not True:
+        return error('Google must provide a verified email for this account.', 401)
+
+    identity = GoogleIdentity.objects.select_related('user').filter(google_sub=google_sub).first()
+    if identity:
+        user = identity.user
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+        return JsonResponse({'user': user_json(user), 'csrfToken': get_token(request)})
+
+    # Do not silently attach a Google identity to an existing password account.
+    if User.objects.filter(email__iexact=email).exists():
+        return error('An account with this email already exists. Sign in with its password first; automatic account linking is unavailable.', 409)
+
+    try:
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=f'google_{uuid.uuid4().hex}', email=email,
+                first_name=(claims.get('given_name') or claims.get('name') or '')[:150],
+                last_name=(claims.get('family_name') or '')[:150],
+            )
+            user.set_unusable_password()
+            user.save(update_fields=['password'])
+            CustomerDetails.objects.get_or_create(user=user)
+            GoogleIdentity.objects.create(user=user, google_sub=google_sub, email=email)
+    except IntegrityError:
+        # Another request may have completed first for the same Google subject.
+        identity = GoogleIdentity.objects.select_related('user').filter(google_sub=google_sub).first()
+        if not identity:
+            return error('This Google account could not be linked safely. Contact support.', 409)
+        user = identity.user
+
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
     return JsonResponse({'user': user_json(user), 'csrfToken': get_token(request)}, status=201)
 
 

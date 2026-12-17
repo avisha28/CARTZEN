@@ -5,6 +5,7 @@ urlpatterns = [
     path('session/', api.session, name='api_session'),
     path('auth/login/', api.auth_login, name='api_login'),
     path('auth/register/', api.auth_register, name='api_register'),
+    path('auth/google/', api.auth_google, name='api_google'),
     path('auth/logout/', api.auth_logout, name='api_logout'),
     path('home/', api.home, name='api_home'),
     path('products/', api.products, name='api_products'),
